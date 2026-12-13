@@ -1,0 +1,676 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#A8C9C8">
+<meta name="description" content="A table ordering demo for a cafe: customer menu and cart, kitchen screen and owner dashboard.">
+<title>Blue Spoon Cafe | Owner</title>
+<style>
+  *,*::before,*::after{box-sizing:border-box}
+  :root{
+    --blue:#A8C9C8;
+    --blue-soft:#DCEBEA;
+    --blue-ink:#2F4F4E;
+    --ink:#1D2B2B;
+    --muted:#5E7373;
+    --white:#FFFFFF;
+    --line:#E4EEEE;
+    --bg:#F4F9F9;
+    --radius:16px;
+    --shadow:0 1px 2px rgba(29,43,43,.05), 0 10px 26px rgba(29,43,43,.06);
+  }
+  html{-webkit-text-size-adjust:100%}
+  body{
+    margin:0;background:var(--bg);color:var(--ink);
+    font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;
+    font-size:15px;line-height:1.45;
+  }
+  h1,h2,h3,h4{margin:0;font-weight:600;letter-spacing:-.01em}
+  p{margin:0}
+  button{font:inherit;color:inherit;cursor:pointer}
+  .wrap{max-width:1080px;margin:0 auto;padding:0 18px}
+
+  /* top bar */
+  .topbar{background:var(--white);border-bottom:1px solid var(--line);position:sticky;top:0;z-index:40}
+  .topbar .wrap{display:flex;align-items:center;justify-content:space-between;gap:14px;padding-top:12px;padding-bottom:12px;flex-wrap:wrap}
+  .brand{display:flex;align-items:center;gap:10px;min-width:0}
+  .brand-mark{width:38px;height:38px;border-radius:12px;background:var(--blue);color:var(--blue-ink);display:grid;place-items:center;font-size:13px;font-weight:700;letter-spacing:.04em;flex:none}
+  .brand h1{font-size:16px}
+  .brand p{font-size:12px;color:var(--muted)}
+
+  main{padding:20px 0 40px}
+  .view{display:none}
+  .view.is-active{display:block}
+
+  .section-head{display:flex;align-items:flex-end;justify-content:space-between;gap:14px;margin-bottom:14px;flex-wrap:wrap}
+  .section-head h2{font-size:20px}
+  .muted{color:var(--muted);font-size:13px}
+  .eyebrow{font-size:11px;text-transform:uppercase;letter-spacing:.09em;color:var(--muted);font-weight:600}
+
+  /* table chip */
+  .table-chip{display:flex;align-items:center;gap:8px;background:var(--white);border:1px solid var(--line);border-radius:999px;padding:6px 8px 6px 14px;font-size:13px;box-shadow:var(--shadow)}
+  .table-chip label{color:var(--muted)}
+  .table-chip select{border:0;background:var(--blue-soft);color:var(--blue-ink);font-weight:600;font-size:13px;padding:6px 10px;border-radius:999px}
+
+  /* order layout */
+  .order-layout{display:grid;gap:18px}
+  @media(min-width:900px){.order-layout{grid-template-columns:minmax(0,1fr) 320px;align-items:start}}
+
+  /* status card */
+  .status-card{background:var(--white);border-radius:var(--radius);box-shadow:var(--shadow);padding:18px;margin-bottom:18px}
+  .status-top{display:flex;align-items:flex-start;justify-content:space-between;gap:12px}
+  .token{font-size:34px;font-weight:700;letter-spacing:-.02em;line-height:1.1}
+  .badge{font-size:12px;font-weight:600;padding:6px 12px;border-radius:999px;white-space:nowrap}
+  .badge-placed{background:#EEF3F3;color:#4A5F5F}
+  .badge-preparing{background:#FFF1D6;color:#8A5B00}
+  .badge-ready{background:#DFF0E3;color:#1F6B3B}
+  .steps{list-style:none;display:flex;gap:8px;margin:16px 0 0;padding:0}
+  .steps li{flex:1;text-align:center;font-size:12px;padding:9px 6px;border-radius:10px;background:var(--bg);color:var(--muted);border:1px solid var(--line)}
+  .steps li.is-done{background:var(--blue-soft);color:var(--blue-ink);border-color:transparent;font-weight:600}
+  .steps li.is-current{background:var(--blue);color:var(--blue-ink);border-color:transparent;font-weight:600}
+  .status-card .hint{margin-top:12px}
+
+  /* menu */
+  .cat{margin:18px 0 10px;font-size:12px;font-weight:600;text-transform:uppercase;letter-spacing:.08em;color:var(--muted)}
+  .cat:first-child{margin-top:0}
+  .menu-grid{display:grid;gap:10px}
+  @media(min-width:620px){.menu-grid{grid-template-columns:1fr 1fr}}
+  .dish{background:var(--white);border-radius:14px;padding:14px;display:flex;gap:12px;justify-content:space-between;align-items:flex-start;box-shadow:var(--shadow)}
+  .dish-body{min-width:0}
+  .dish h4{font-size:14px}
+  .dish p{font-size:12.5px;color:var(--muted);margin-top:2px}
+  .dish-price{font-size:13px;font-weight:600;margin-top:8px;color:var(--blue-ink)}
+  .dish-actions{display:flex;flex-direction:column;align-items:flex-end;gap:8px;flex:none}
+  .add{border:1px solid var(--blue);background:var(--white);color:var(--blue-ink);font-size:12.5px;font-weight:600;padding:7px 13px;border-radius:999px}
+  .add:hover{background:var(--blue-soft)}
+  .qty-tag{font-size:12px;font-weight:600;color:var(--blue-ink);background:var(--blue-soft);border-radius:999px;padding:3px 9px}
+
+  /* cart */
+  .cart{background:var(--white);border-radius:var(--radius);box-shadow:var(--shadow);padding:16px}
+  .cart-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:12px}
+  .cart-head h3{font-size:15px}
+  @media(min-width:900px){#cart-close{display:none}}
+  .link{border:0;background:transparent;color:var(--blue-ink);font-size:12.5px;font-weight:600;text-decoration:underline;padding:0}
+  .cart-lines{display:grid;gap:10px}
+  .cart-line{display:flex;align-items:center;justify-content:space-between;gap:10px;font-size:13px}
+  .cart-line .name{min-width:0}
+  .stepper{display:flex;align-items:center;gap:6px;flex:none}
+  .stepper button{width:26px;height:26px;border-radius:8px;border:1px solid var(--line);background:var(--bg);font-size:14px;line-height:1;display:grid;place-items:center}
+  .stepper span{min-width:16px;text-align:center;font-weight:600;font-size:13px}
+  .cart-empty{font-size:13px;color:var(--muted);padding:6px 0 10px}
+  .cart-total{display:flex;align-items:center;justify-content:space-between;border-top:1px solid var(--line);margin-top:14px;padding-top:12px;font-size:14px}
+  .cart-total strong{font-size:18px}
+  .btn{display:block;width:100%;border:0;border-radius:12px;padding:13px 16px;font-size:14px;font-weight:600;margin-top:12px}
+  .btn-primary{background:var(--blue);color:var(--blue-ink)}
+  .btn-primary:disabled{background:#D6E3E3;color:#8FA3A3;cursor:default}
+  .btn-ghost{background:var(--bg);color:var(--blue-ink);border:1px solid var(--line)}
+  .hint{font-size:12px;color:var(--muted);margin-top:10px}
+
+  .cart-bar{display:none}
+  @media(max-width:899px){
+    body{padding-bottom:84px}
+    .cart{position:fixed;left:0;right:0;bottom:0;z-index:50;border-radius:18px 18px 0 0;max-height:82vh;overflow:auto;transform:translateY(110%);transition:transform .22s ease;box-shadow:0 -10px 30px rgba(29,43,43,.16)}
+    .cart.is-open{transform:translateY(0)}
+    .cart-bar{display:flex;position:fixed;left:12px;right:12px;bottom:12px;z-index:45;align-items:center;justify-content:space-between;gap:12px;background:var(--blue);color:var(--blue-ink);border:0;border-radius:14px;padding:14px 16px;font-size:14px;font-weight:600;box-shadow:0 8px 22px rgba(47,79,78,.25)}
+  }
+
+  /* kitchen */
+  .kitchen-grid{display:grid;gap:12px}
+  @media(min-width:700px){.kitchen-grid{grid-template-columns:1fr 1fr}}
+  .kcard{background:var(--white);border-radius:var(--radius);box-shadow:var(--shadow);padding:16px;border-left:4px solid var(--blue)}
+  .kcard-preparing{border-left-color:#E0A83A}
+  .kcard-ready{border-left-color:#4E9C6B}
+  .kcard header{display:flex;align-items:center;justify-content:space-between;gap:10px}
+  .ktoken{font-size:20px;font-weight:700}
+  .kmeta{font-size:12px;color:var(--muted);margin-top:2px}
+  .kitems{list-style:none;margin:12px 0 0;padding:0;display:grid;gap:6px}
+  .kitems li{display:flex;gap:10px;font-size:15px;align-items:baseline}
+  .kqty{font-weight:700;font-size:15px;color:var(--blue-ink);min-width:28px}
+  .kactions{display:flex;gap:8px;margin-top:14px;flex-wrap:wrap}
+  .kactions button{border:1px solid var(--line);background:var(--bg);border-radius:10px;padding:9px 14px;font-size:13px;font-weight:600;color:var(--blue-ink)}
+  .kactions button.solid{background:var(--blue);border-color:var(--blue);color:var(--blue-ink)}
+  .empty{background:var(--white);border:1px dashed var(--line);border-radius:var(--radius);padding:22px;text-align:center;color:var(--muted);font-size:13px}
+  .subhead{font-size:13px;font-weight:600;text-transform:uppercase;letter-spacing:.08em;color:var(--muted);margin:24px 0 10px}
+
+  /* owner */
+  .stats{display:grid;gap:12px;grid-template-columns:1fr 1fr}
+  @media(min-width:760px){.stats{grid-template-columns:repeat(4,1fr)}}
+  .stat{background:var(--white);border-radius:var(--radius);box-shadow:var(--shadow);padding:16px}
+  .stat .label{font-size:12px;color:var(--muted)}
+  .stat .value{font-size:24px;font-weight:700;margin-top:6px;letter-spacing:-.01em}
+  .stat .value.is-text{font-size:17px;line-height:1.3;overflow-wrap:anywhere}
+  .stat .note{font-size:12px;color:var(--muted);margin-top:4px}
+  .panels{display:grid;gap:14px;margin-top:16px}
+  @media(min-width:760px){.panels{grid-template-columns:1fr 1fr}}
+  .panel{background:var(--white);border-radius:var(--radius);box-shadow:var(--shadow);padding:16px}
+  .panel h3{font-size:14px;margin-bottom:12px}
+  .rank{list-style:none;margin:0;padding:0;display:grid;gap:9px}
+  .rank li{display:flex;align-items:center;justify-content:space-between;gap:10px;font-size:13.5px}
+  .rank .bar{height:6px;border-radius:999px;background:var(--blue-soft);flex:1;overflow:hidden}
+  .rank .bar i{display:block;height:100%;background:var(--blue);border-radius:999px}
+  .rank .qty{font-weight:600;font-size:13px;color:var(--blue-ink);min-width:28px;text-align:right}
+  .big-orders{list-style:none;margin:0;padding:0;display:grid;gap:10px}
+  .big-orders li{display:flex;justify-content:space-between;gap:12px;align-items:baseline;font-size:13.5px;border-bottom:1px solid var(--line);padding-bottom:9px}
+  .big-orders li:last-child{border-bottom:0;padding-bottom:0}
+  .big-orders .who{font-weight:600}
+  .big-orders .amt{font-weight:700;color:var(--blue-ink)}
+
+  footer{border-top:1px solid var(--line);background:var(--white);padding:16px 0}
+  footer .wrap{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap}
+  footer p{font-size:12px;color:var(--muted)}
+  .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+  .page-role{color:var(--blue-ink);background:var(--blue-soft);border-radius:999px;padding:5px 10px;font-size:12px;font-weight:600;white-space:nowrap}
+  footer a{color:var(--blue-ink);font-weight:600;text-underline-offset:3px}
+  .chat-launch{border:1px solid #8aabaa;border-radius:999px;background:var(--blue);color:#244443;padding:9px 14px;font-weight:700;white-space:nowrap;min-height:42px}
+  .chat-panel[hidden]{display:none}
+  .chat-panel{position:fixed;z-index:120;right:16px;bottom:16px;width:min(390px,calc(100vw - 32px));max-height:calc(100dvh - 32px);display:flex;flex-direction:column;border:1px solid #c9dedd;border-radius:20px;background:#fff;box-shadow:0 18px 60px #22434133;overflow:hidden}
+  .chat-head{background:var(--blue-soft);padding:13px 15px;display:flex;align-items:center;justify-content:space-between;gap:8px}
+  .chat-head h2{font-size:16px}.chat-head p{font-size:12px;color:#46605f}
+  .chat-close{border:0;background:var(--white);border-radius:9px;padding:7px 10px;font-size:13px}
+  .chat-notice{font-size:12px;padding:8px 14px;background:#f1f7f7;color:#405a5a;border-bottom:1px solid var(--line)}
+  .chat-log{height:240px;min-height:74px;overflow:auto;padding:12px 14px;display:flex;flex-direction:column;gap:8px;overscroll-behavior:contain}
+  .chat-msg{align-self:flex-start;max-width:90%;background:#eff6f6;color:var(--ink);border-radius:12px 12px 12px 3px;font-size:14px;padding:8px 10px;white-space:pre-line;overflow-wrap:anywhere}
+  .chat-user{align-self:flex-end;background:var(--blue-soft);border-radius:12px 12px 3px 12px}
+  .chat-quick{display:flex;flex-wrap:wrap;gap:5px;padding:0 12px 8px}.chat-quick[hidden]{display:none}
+  .chat-quick button{border:1px solid #c9dedd;border-radius:99px;background:#fff;color:var(--blue-ink);padding:5px 8px;font-size:12px}
+  .chat-form{display:flex;gap:8px;background:#fff;padding:10px;border-top:1px solid var(--line)}
+  .chat-form input{font:inherit;font-size:16px;min-width:0;flex:1;padding:9px;border:1px solid #b5cdcc;border-radius:9px;color:var(--ink)}
+  .chat-form button{border:0;background:var(--blue);font-weight:700;border-radius:9px;padding:8px 12px}
+  .requests-panel{margin-top:16px}.requests-panel h3{margin-bottom:3px}.requests-panel>p{margin-bottom:10px}
+  .requests-list{list-style:none;margin:0;padding:0;display:grid;gap:8px}
+  .request-item{background:var(--bg);border:1px solid var(--line);border-radius:12px;padding:10px 12px;overflow-wrap:anywhere}
+  .request-head{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:4px}
+  .request-dept{background:var(--blue-soft);border-radius:100px;padding:3px 8px;font-size:12px;color:var(--blue-ink);font-weight:600}
+  .request-message{margin-top:6px;white-space:pre-line}
+</style>
+</head>
+<body>
+<header class="topbar">
+  <div class="wrap">
+    <div class="brand">
+      <div class="brand-mark" aria-hidden="true">BS</div>
+      <div>
+        <h1>Blue Spoon Cafe</h1>
+        <p>Table ordering demo</p>
+      </div>
+    </div>
+    <span class="page-role">Owner</span>
+  </div>
+</header>
+
+<main>
+  <div class="wrap">
+
+    <section id="view-owner" class="view is-active" aria-label="Owner dashboard">
+      <div class="section-head">
+        <div>
+          <h2>Owner</h2>
+          <p class="muted">Orders, collection, best seller and large orders for this browser.</p>
+        </div>
+        <button type="button" class="link" id="reset-demo">Reset demo data</button>
+      </div>
+      <div class="stats" id="owner-stats"></div>
+      <div class="panel requests-panel" aria-labelledby="requests-title">
+        <h3 id="requests-title">Requests</h3>
+        <p class="muted">Customer help and complaints from this browser.</p>
+        <ul class="requests-list" id="owner-requests"></ul>
+      </div>
+      <div class="panels">
+        <div class="panel">
+          <h3>Top selling dishes</h3>
+          <ul class="rank" id="owner-rank"></ul>
+        </div>
+        <div class="panel">
+          <h3>Orders above ₹5,000</h3>
+          <ul class="big-orders" id="owner-big"></ul>
+        </div>
+      </div>
+    </section>
+
+  </div>
+</main>
+
+<footer>
+  <div class="wrap">
+    <p>Demo only. Orders and requests are saved in this browser. Cash only.</p>
+    <p><a href="index.html">Customer</a> · <a href="kitchen.html">Kitchen</a></p>
+  </div>
+</footer>
+
+
+<script>
+(function () {
+  'use strict';
+
+  var MENU = [
+    { id: 'm1',  cat: 'Drinks',     name: 'Masala Chai',            desc: 'Cutting chai brewed with ginger and cardamom.', price: 40 },
+    { id: 'm2',  cat: 'Drinks',     name: 'Filter Coffee',          desc: 'Strong decoction with hot milk, in a steel tumbler.', price: 60 },
+    { id: 'm3',  cat: 'Breakfast',  name: 'Bun Maska',              desc: 'Soft bun with salted butter, toasted on the griddle.', price: 70 },
+    { id: 'm4',  cat: 'Breakfast',  name: 'Kanda Poha',             desc: 'Flattened rice with onion, peanuts, curry leaves and lemon.', price: 80 },
+    { id: 'm5',  cat: 'Breakfast',  name: 'Masala Omelette Toast',  desc: 'Two eggs with onion and chilli, buttered white toast.', price: 140 },
+    { id: 'm6',  cat: 'Sandwiches', name: 'Bombay Sandwich',        desc: 'Potato, cucumber and green chutney, pressed and grilled.', price: 120 },
+    { id: 'm7',  cat: 'Sandwiches', name: 'Paneer Bhurji Roll',     desc: 'Spiced crumbled paneer wrapped in a warm paratha.', price: 180 },
+    { id: 'm8',  cat: 'Plates',     name: 'Chicken Keema Pav',      desc: 'Minced chicken cooked dry, served with two pav.', price: 220 },
+    { id: 'm9',  cat: 'Plates',     name: 'Dal Khichdi',            desc: 'Rice and yellow dal with ghee, jeera and pickle.', price: 200 },
+    { id: 'm10', cat: 'Sweet',      name: 'Caramel Custard',        desc: 'Steamed custard with dark caramel on top.', price: 110 }
+  ];
+
+  var KEY = 'bsp_orders_v1';
+  var LAST = 'bsp_last_order';
+  var CATS = ['Drinks', 'Breakfast', 'Sandwiches', 'Plates', 'Sweet'];
+  var STEPS = ['placed', 'preparing', 'ready'];
+  var LABEL = { placed: 'Order placed', preparing: 'Preparing', ready: 'Ready to serve' };
+
+  var mem = null;
+  var cart = {};
+  var sig = '';
+  var resetArmed = false;
+
+  function $(id) { return document.getElementById(id); }
+  function money(n) { return '₹' + Number(n).toLocaleString('en-IN'); }
+  function esc(s) {
+    return String(s).replace(/[&<>"']/g, function (c) {
+      return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
+    });
+  }
+  function dish(id) {
+    for (var i = 0; i < MENU.length; i++) if (MENU[i].id === id) return MENU[i];
+    return null;
+  }
+  function line(id, qty) {
+    var d = dish(id);
+    return { id: id, name: d.name, price: d.price, qty: qty };
+  }
+  function sum(items) {
+    var t = 0;
+    for (var i = 0; i < items.length; i++) t += items[i].price * items[i].qty;
+    return t;
+  }
+  function ago(ts) {
+    var s = Math.max(0, Math.round((Date.now() - ts) / 1000));
+    if (s < 60) return s + 's ago';
+    var m = Math.round(s / 60);
+    if (m < 60) return m + ' min ago';
+    var h = Math.round(m / 60);
+    if (h < 24) return h + 'h ago';
+    return Math.round(h / 24) + 'd ago';
+  }
+
+  function seed() {
+    var now = Date.now();
+    return [
+      { id: 'seed-1', token: 101, table: 3, status: 'ready', placedAt: now - 52 * 60000, updatedAt: now - 44 * 60000,
+        items: [line('m1', 2), line('m3', 2)] },
+      { id: 'seed-2', token: 102, table: 7, status: 'ready', placedAt: now - 34 * 60000, updatedAt: now - 26 * 60000,
+        items: [line('m5', 1), line('m2', 2), line('m10', 1)] },
+      { id: 'seed-3', token: 103, table: 2, status: 'ready', placedAt: now - 18 * 60000, updatedAt: now - 9 * 60000,
+        items: [line('m7', 10), line('m8', 8), line('m9', 10), line('m1', 6)] },
+      { id: 'seed-4', token: 104, table: 6, status: 'preparing', placedAt: now - 7 * 60000, updatedAt: now - 4 * 60000,
+        items: [line('m6', 2), line('m10', 1)] },
+      { id: 'seed-5', token: 105, table: 4, status: 'placed', placedAt: now - 2 * 60000, updatedAt: now - 2 * 60000,
+        items: [line('m5', 1), line('m1', 2)] }
+    ].map(function (o) { o.total = sum(o.items); return o; });
+  }
+
+  function readData() {
+    var raw = null;
+    try { raw = window.localStorage.getItem(KEY); } catch (e) { raw = null; }
+    if (raw) {
+      try {
+        var d = JSON.parse(raw);
+        if (d && Object.prototype.toString.call(d.orders) === '[object Array]') return d;
+      } catch (e) {}
+    }
+    if (mem) return mem;
+    var fresh = { orders: seed(), nextToken: 106 };
+    writeData(fresh);
+    return fresh;
+  }
+
+  function writeData(d) {
+    mem = d;
+    try { window.localStorage.setItem(KEY, JSON.stringify(d)); } catch (e) {}
+  }
+
+  function getLast() {
+    try { return window.localStorage.getItem(LAST) || ''; } catch (e) { return lastFallback; }
+  }
+  var lastFallback = '';
+  function setLast(id) {
+    lastFallback = id;
+    try { window.localStorage.setItem(LAST, id); } catch (e) {}
+  }
+
+  /* ---------- customer: menu ---------- */
+  function renderMenu() {
+    var html = '';
+    CATS.forEach(function (cat) {
+      html += '<h3 class="cat">' + esc(cat) + '</h3><div class="menu-grid">';
+      MENU.filter(function (m) { return m.cat === cat; }).forEach(function (m) {
+        html += '<article class="dish">' +
+          '<div class="dish-body"><h4>' + esc(m.name) + '</h4><p>' + esc(m.desc) + '</p>' +
+          '<div class="dish-price">' + money(m.price) + '</div></div>' +
+          '<div class="dish-actions">' +
+          (cart[m.id] ? '<span class="qty-tag">' + cart[m.id] + ' in cart</span>' : '') +
+          '<button type="button" class="add" data-add="' + m.id + '">Add</button>' +
+          '</div></article>';
+      });
+      html += '</div>';
+    });
+    $('menu-grid').innerHTML = html;
+  }
+
+  /* ---------- customer: cart ---------- */
+  function cartItems() {
+    return Object.keys(cart).filter(function (id) { return cart[id] > 0; }).map(function (id) {
+      return line(id, cart[id]);
+    });
+  }
+  function renderCart() {
+    var items = cartItems();
+    var count = items.reduce(function (s, i) { return s + i.qty; }, 0);
+    var total = sum(items);
+    var box = $('cart-lines');
+
+    if (!items.length) {
+      box.innerHTML = '<p class="cart-empty">Cart is empty. Add a dish from the menu.</p>';
+    } else {
+      box.innerHTML = items.map(function (i) {
+        return '<div class="cart-line"><span class="name">' + esc(i.name) +
+          '<span class="muted"> · ' + money(i.price) + '</span></span>' +
+          '<span class="stepper">' +
+          '<button type="button" data-dec="' + i.id + '" aria-label="Remove one ' + esc(i.name) + '">−</button>' +
+          '<span>' + i.qty + '</span>' +
+          '<button type="button" data-inc="' + i.id + '" aria-label="Add one ' + esc(i.name) + '">+</button>' +
+          '</span></div>';
+      }).join('');
+    }
+    $('cart-total').textContent = money(total);
+    $('place-order').disabled = count === 0;
+    $('cart-bar-text').textContent = count === 0 ? 'Cart is empty' : count + (count === 1 ? ' item · ' : ' items · ') + money(total);
+    $('cart-bar-cta').textContent = 'View cart';
+  }
+
+  /* ---------- customer: live status ---------- */
+  function renderStatus() {
+    var data = readData();
+    var id = getLast();
+    var order = null;
+    for (var i = 0; i < data.orders.length; i++) if (data.orders[i].id === id) order = data.orders[i];
+    var box = $('order-status');
+
+    if (!order) { box.hidden = true; box.innerHTML = ''; return; }
+    box.hidden = false;
+
+    var at = STEPS.indexOf(order.status);
+    var items = order.items.reduce(function (s, i) { return s + i.qty; }, 0);
+    var steps = STEPS.map(function (s, idx) {
+      var cls = idx < at ? 'is-done' : (idx === at ? 'is-current' : '');
+      return '<li class="' + cls + '">' + (s === 'placed' ? 'Placed' : s === 'preparing' ? 'Preparing' : 'Ready') + '</li>';
+    }).join('');
+
+    box.innerHTML = '<div class="status-card">' +
+      '<div class="status-top"><div>' +
+      '<p class="eyebrow">Your order</p>' +
+      '<div class="token">#' + order.token + '</div>' +
+      '<p class="muted">Table ' + order.table + ' · ' + items + (items === 1 ? ' item' : ' items') + ' · ' + money(order.total) + '</p>' +
+      '</div><span class="badge badge-' + order.status + '">' + LABEL[order.status] + '</span></div>' +
+      '<ol class="steps">' + steps + '</ol>' +
+      '<p class="hint">This updates by itself as the kitchen moves the order along.</p>' +
+      '</div>';
+  }
+
+  /* ---------- kitchen ---------- */
+  function kitchenCard(o) {
+    var items = o.items.map(function (i) {
+      return '<li><span class="kqty">' + i.qty + '×</span><span>' + esc(i.name) + '</span></li>';
+    }).join('');
+    var actions = '';
+    if (o.status === 'placed') actions = '<button type="button" class="solid" data-move="preparing" data-order="' + o.id + '">Start preparing</button>';
+    if (o.status === 'preparing') actions = '<button type="button" class="solid" data-move="ready" data-order="' + o.id + '">Mark ready</button>';
+    return '<article class="kcard kcard-' + o.status + '">' +
+      '<header><div><div class="ktoken">#' + o.token + '</div>' +
+      '<div class="kmeta">Table ' + o.table + ' · ' + ago(o.placedAt) + '</div></div>' +
+      '<span class="badge badge-' + o.status + '">' + (o.status === 'placed' ? 'New' : o.status === 'preparing' ? 'Preparing' : 'Ready') + '</span></header>' +
+      '<ul class="kitems">' + items + '</ul>' +
+      (actions ? '<div class="kactions">' + actions + '</div>' : '') +
+      '</article>';
+  }
+
+  function renderKitchen() {
+    var data = readData();
+    var open = data.orders.filter(function (o) { return o.status === 'placed' || o.status === 'preparing'; })
+      .sort(function (a, b) { return a.placedAt - b.placedAt; });
+    var ready = data.orders.filter(function (o) { return o.status === 'ready'; })
+      .sort(function (a, b) { return b.updatedAt - a.updatedAt; }).slice(0, 4);
+
+    $('kitchen-open').innerHTML = open.length
+      ? '<div class="kitchen-grid">' + open.map(kitchenCard).join('') + '</div>'
+      : '<p class="empty">No open orders right now. Place one from the Order screen.</p>';
+    $('kitchen-ready').innerHTML = ready.length
+      ? '<div class="kitchen-grid">' + ready.map(kitchenCard).join('') + '</div>'
+      : '<p class="empty">Nothing waiting to be served.</p>';
+  }
+
+  /* ---------- owner ---------- */
+  function renderOwner() {
+    var data = readData();
+    var requests = Array.isArray(data.requests) ? data.requests : [];
+    $('owner-requests').innerHTML = requests.length ? requests.map(function (r) {
+      return '<li class="request-item"><div class="request-head"><strong>#' + esc(r.id) + ' · ' + esc(r.name) + '</strong>' +
+        '<span class="request-dept">' + esc(r.dept) + '</span></div><div class="muted">Table ' + esc(r.table) + ' · ' + esc(r.phone) +
+        '</div><p class="request-message">' + esc(r.message) + '</p></li>';
+    }).join('') : '<li class="muted">No requests yet.</li>';
+    var orders = data.orders;
+    var collection = orders.reduce(function (s, o) { return s + o.total; }, 0);
+
+    var qty = {};
+    orders.forEach(function (o) {
+      o.items.forEach(function (i) { qty[i.name] = (qty[i.name] || 0) + i.qty; });
+    });
+    var ranked = Object.keys(qty).map(function (name) { return { name: name, qty: qty[name] }; })
+      .sort(function (a, b) { return b.qty - a.qty; });
+    var top = ranked[0];
+    var big = orders.filter(function (o) { return o.total > 5000; })
+      .sort(function (a, b) { return b.total - a.total; });
+
+    $('owner-stats').innerHTML =
+      stat('Orders', String(orders.length), 'in this browser') +
+      stat('Collection', money(collection), 'cash, all orders') +
+      stat('Top selling', top ? top.name : '—', top ? top.qty + ' plates sold' : 'no orders yet', true) +
+      stat('Above ₹5,000', String(big.length), 'large orders');
+
+    var max = ranked.length ? ranked[0].qty : 1;
+    $('owner-rank').innerHTML = ranked.length ? ranked.slice(0, 6).map(function (r) {
+      return '<li><span style="min-width:0;flex:1.2">' + esc(r.name) + '</span>' +
+        '<span class="bar"><i style="width:' + Math.max(6, Math.round((r.qty / max) * 100)) + '%"></i></span>' +
+        '<span class="qty">' + r.qty + '</span></li>';
+    }).join('') : '<li class="muted">No dishes sold yet.</li>';
+
+    $('owner-big').innerHTML = big.length ? big.map(function (o) {
+      var items = o.items.reduce(function (s, i) { return s + i.qty; }, 0);
+      return '<li><span><span class="who">#' + o.token + '</span> · Table ' + o.table + '</span>' +
+        '<span class="muted">' + items + ' items</span><span class="amt">' + money(o.total) + '</span></li>';
+    }).join('') : '<li class="muted">No order has crossed ₹5,000 yet.</li>';
+  }
+  function stat(label, value, note, isText) {
+    return '<div class="stat"><div class="label">' + esc(label) + '</div><div class="value' +
+      (isText ? ' is-text' : '') + '">' + esc(value) +
+      '</div><div class="note">' + esc(note) + '</div></div>';
+  }
+
+  /* ---------- actions ---------- */
+  function addToCart(id, n) {
+    cart[id] = (cart[id] || 0) + n;
+    if (cart[id] <= 0) delete cart[id];
+    renderMenu();
+    renderCart();
+  }
+
+  function placeOrder() {
+    var items = cartItems();
+    if (!items.length) return;
+    var data = readData();
+    var order = {
+      id: 'o-' + Date.now() + '-' + Math.floor(Math.random() * 1000),
+      token: data.nextToken,
+      table: parseInt($('table-select').value, 10) || 1,
+      items: items,
+      total: sum(items),
+      status: 'placed',
+      placedAt: Date.now(),
+      updatedAt: Date.now()
+    };
+    data.nextToken = data.nextToken + 1;
+    data.orders.push(order);
+    writeData(data);
+    setLast(order.id);
+    cart = {};
+    renderMenu();
+    renderCart();
+    $('cart').classList.remove('is-open');
+    refresh(true);
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  }
+
+  function moveOrder(id, status) {
+    var data = readData();
+    for (var i = 0; i < data.orders.length; i++) {
+      if (data.orders[i].id === id) {
+        data.orders[i].status = status;
+        data.orders[i].updatedAt = Date.now();
+      }
+    }
+    writeData(data);
+    refresh(true);
+  }
+
+  function resetDemo() {
+    if (!resetArmed) {
+      resetArmed = true;
+      $('reset-demo').textContent = 'Tap again to reset';
+      setTimeout(function () { resetArmed = false; $('reset-demo').textContent = 'Reset demo data'; }, 4000);
+      return;
+    }
+    resetArmed = false;
+    $('reset-demo').textContent = 'Reset demo data';
+    var data = readData();
+    data.orders = seed();
+    data.nextToken = 106;
+    writeData(data);
+    setLast('');
+    refresh(true);
+  }
+
+    function initChat() {
+    var panel = $('help-chat'), launcher = $('help-open'), input = $('help-input'), quick = $('chat-quick'), log = $('chat-log');
+    var pending = null, lang = 'en';
+    var copy = {
+      en:{hello:'Need help with your order, the menu, or your table? Ask me in English, Hindi or Hinglish.', name:'I can log that for the {dept} team. What sample name should I put on the request?', phone:'Thanks, {name}. What sample contact number should I use?', table:'What is your table number (1–8)?', badName:'Please enter a sample name with at least two letters.', badPhone:'Please enter a sample phone number with 10 digits.', badTable:'I couldn’t match that table. Enter a number from 1 to 8.', done:'Request #{id} is in the Owner dashboard for {dept}, Table {table}. In a real restaurant, the manager would call the contact you gave. This demo does not make calls.', cancel:'I cancelled the request. Nothing was saved.', missing:'I don’t see an order from this browser yet. Once you place one, I can show its token and status.', status:'Order #{token}, Table {table}: {status}.', menu:'A few from our menu: {items}. Scroll the Menu to see all dishes.', price:'{dish} is {price}.', fail:'This browser couldn’t save the request. Allow local storage and try the table number again.'},
+      hi:{hello:'नमस्ते! मेनू, ऑर्डर या टेबल से जुड़ी मदद के लिए पूछिए।', name:'मैं इसे {dept} टीम के लिए दर्ज कर सकता हूँ। डेमो के लिए अपना नाम बताइए।', phone:'धन्यवाद, {name}। डेमो के लिए संपर्क नंबर बताइए।', table:'आपका टेबल नंबर क्या है (1–8)?', badName:'कम से कम दो अक्षरों वाला एक डेमो नाम लिखिए।', badPhone:'कृपया 10 अंकों का डेमो फ़ोन नंबर लिखिए।', badTable:'कृपया 1 से 8 के बीच का टेबल नंबर लिखिए।', done:'अनुरोध #{id}, टेबल {table}, {dept} के लिए Owner स्क्रीन में दर्ज है। असली रेस्तराँ में मैनेजर दिए हुए नंबर पर कॉल करते। इस डेमो में कोई कॉल नहीं होगी।', cancel:'अनुरोध रद्द किया गया। कुछ भी सेव नहीं हुआ।', missing:'इस ब्राउज़र में अभी आपका कोई ऑर्डर नहीं है। ऑर्डर देने के बाद मैं उसका टोकन और स्थिति बता सकता हूँ।', status:'ऑर्डर #{token}, टेबल {table}: {status}।', menu:'मेनू से कुछ विकल्प: {items}। सभी विकल्प मेनू में देखें।', price:'{dish} की कीमत {price} है।', fail:'ब्राउज़र अनुरोध सेव नहीं कर पाया। लोकल स्टोरेज चालू करके टेबल नंबर फिर लिखिए।'},
+      mix:{hello:'Namaste! Menu, order ya table ke baare mein help chahiye?', name:'Main ye {dept} team ke liye note kar deta hoon. Demo ke liye aapka naam kya likhun?', phone:'Shukriya, {name}. Demo ke liye kaunsa contact number likhun?', table:'Aapka table number kya hai (1–8)?', badName:'Demo ke liye kam se kam do letters wala naam likhiye.', badPhone:'Demo ke liye 10 digit ka phone number likhiye.', badTable:'1 se 8 ke beech ka table number likhiye.', done:'Request #{id} Table {table} ke liye Owner screen par {dept} ko assign ho gayi. Real restaurant mein manager diye gaye number par call karega. Demo mein call nahi jayegi.', cancel:'Request cancel kar di. Kuch save nahi hua.', missing:'Is browser mein abhi aapka order nahi mila. Order place karne ke baad main token aur status bata sakta hoon.', status:'Order #{token}, Table {table}: {status}.', menu:'Menu se kuch options: {items}. Saari dishes Menu mein dekh sakte hain.', price:'{dish} ka price {price} hai.', fail:'Browser request save nahi kar paya. Local storage allow karke table number phir likhiye.'}
+    };
+    var names = {en:{Kitchen:'Kitchen',Service:'Service',Manager:'Manager'},hi:{Kitchen:'किचन',Service:'सर्विस',Manager:'मैनेजर'},mix:{Kitchen:'Kitchen',Service:'Service',Manager:'Manager'}};
+    var states = {en:{placed:'placed',preparing:'preparing',ready:'ready to serve'},hi:{placed:'दर्ज हो गया',preparing:'बन रहा है',ready:'तैयार है'},mix:{placed:'place ho gaya',preparing:'ban raha hai',ready:'ready hai'}};
+    function chooseLanguage(t) {
+      if (/[\u0900-\u097f]/.test(t)) return 'hi';
+      if (/\b(hi hindi|namast[eay]|mera|meri|mere|hamara|humara|mujhe|humko|hamko|apna|aap|bata[oiy]*|kya|kyu[n]?|kab|kaha[n]?|kaise|kitn[aeiy]|hai[n]?|ho|hu[n]?|hua|hoga|gaya|gayi|nahi[n]?|nai|nh[iy]|paan?[iy]|pani|paani|chahiye|chahiy[e]?|chye|chahe|khana|khaana|thand[ai]|garam|ganda|saaf|shikayat|lekar|bhej|bhejo|lao|laana|wala|wali|mein|karna|karna hai|kardo|zara|jaldi|der)\b/i.test(t)) return 'mix';
+      return 'en';
+    }
+    function say(text, user) {
+      var el = document.createElement('div'); el.className = 'chat-msg' + (user ? ' chat-user' : '');
+      el.textContent = text; log.appendChild(el); log.scrollTop = log.scrollHeight;
+    }
+    function reply(k, values) { say(copy[lang][k].replace(/\{(\w+)\}/g,function(_,key){return values[key];})); }
+    function resetPrompt() { pending = null; input.inputMode = 'text'; input.placeholder = 'Type a message…'; quick.hidden = false; }
+    function digits(text) { return text.replace(/[०-९]/g,function(c){return String(c.charCodeAt(0)-2406);}); }
+    function submit(text) {
+      if (!text) return;
+      say(text,true); quick.hidden = true;
+      var t = text.toLowerCase();
+      if (pending) {
+        if (/^(cancel|stop|रद्द|रद्द करो|rehne do|cancel karo|chhodo)$/i.test(t)) { reply('cancel'); resetPrompt(); return; }
+        if (!pending.name) {
+          if (text.length > 60 || (text.match(/\p{L}/gu)||[]).length < 2 || !/^[\p{L}\p{M} .’'\-]+$/u.test(text)) { reply('badName'); return; }
+          pending.name = text; input.inputMode = 'tel'; input.placeholder = 'Sample contact number'; reply('phone',pending); return;
+        }
+        if (!pending.phone) {
+          var phone = digits(text).replace(/[()\s.-]/g,'').replace(/^(?:\+91|0091)/,'');
+          if (!/^\d{10}$/.test(phone)) { reply('badPhone'); return; }
+          pending.phone = phone; input.inputMode = 'numeric'; input.placeholder = 'Table number (1–8)'; reply('table'); return;
+        }
+        var match = digits(t).match(/^(?:table\s*(?:no\.?|number)?\s*|टेबल\s*(?:नंबर)?\s*)?#?([1-8])(?:\s*(?:hai|है))?[.!]?$/iu);
+        if (!match) { reply('badTable'); return; }
+        var data = readData();
+        var list = Array.isArray(data.requests) ? data.requests.slice() : [];
+        var id = (list.length ? list[0].id : 100) + 1;
+        list.unshift({id:id,name:pending.name,phone:pending.phone,table:match[1],dept:pending.dept,message:pending.message,at:Date.now()});
+        try { localStorage.setItem(KEY, JSON.stringify(Object.assign({},data,{requests:list}))); }
+        catch (e) { reply('fail'); return; }
+        reply('done',{id:id,dept:names[lang][pending.dept],table:match[1]}); resetPrompt(); return;
+      }
+      lang = chooseLanguage(t);
+      var serious = /\b(complain\w*|comp[l]?ain\w*|manager|refund|bill|payment|charged|rude|unsafe|allerg\w*|shik[ae]?[iy]?at|complent)\b|शिकायत|मैनेजर|भुगतान|एलर्जी|बिल|पैसे/u.test(t);
+      var service = /\b(water|pa+n[iy]|cutlery|napkins?|tissue|spoon|fork|clean(?:ing)?|wipe|saaf|waiter|table service)\b|पानी|चम्मच|साफ|नैपकिन|वेटर/u.test(t);
+      var foodIssue = /\b(wrong|missing|cold|burnt|undercooked|stale|spill\w*|not received|didn.t (?:get|receive)|never (?:came|arrived)|thand[ai]|basi|galat|jala|thanda|nahi mila|nahi aaya)\b|ठंड[ाी]|कच्चा|गलत|नहीं मिला|नहीं आया|बासी/u.test(t);
+      var orderWords = /\b(order|token|status|delivery|food|khana|khaana)\b|ऑर्डर|आर्डर|खाना|टोकन|स्थिति/u.test(t);
+      var statusQuery = /\b(status|where|when|ready|kab|kidhar|der|late|delay|track|how long|any update)\b|कब|कहाँ|कहां|तैयार|स्थिति|देरी/u.test(t);
+      var menuQuery = /\b(menu|price|cost|rate|specials?|options?|veg|vegetarian|recommend\w*|kitn\w*)\b|मेन[ूु]|कीमत|दाम|शाकाहारी/u.test(t);
+      var d = MENU.find(function(d){return t.includes(d.name.toLowerCase());});
+      if (!serious && !service && !foodIssue && (statusQuery || orderWords && /^\s*(?:order|status|token|ऑर्डर|टोकन)\s*\??\s*$/u.test(t)) && (orderWords || !menuQuery && !d)) {
+        var last = getLast(), order = readData().orders.find(function(o){return o.id===last;});
+        if (order) reply('status',{token:order.token,table:order.table,status:states[lang][order.status]}); else reply('missing');
+        quick.hidden = false; return;
+      }
+      if (!serious && !service && !foodIssue && (menuQuery || d)) {
+        var sample = /\b(veg|vegetarian)\b|शाकाहारी/u.test(t) ? [MENU[3],MENU[5],MENU[8]] : [MENU[0],MENU[3],MENU[6]];
+        if (d) reply('price',{dish:d.name,price:money(d.price)});
+        else reply('menu',{items:sample.map(function(d){return d.name+' '+money(d.price);}).join(', ')});
+        quick.hidden=false; return;
+      }
+      if (/^(hi|hello|hey|namaste|namaskar|नमस्ते|नमस्कार)[.! ]*$/i.test(t)) { reply('hello'); quick.hidden=false; return; }
+      pending = {message:text,dept: serious ? 'Manager' : service ? 'Service' : foodIssue || orderWords ? 'Kitchen' : 'Manager'};
+      input.placeholder = 'Sample name'; reply('name',{dept:names[lang][pending.dept]});
+    }
+    function setOpen(open) {
+      panel.hidden = !open; launcher.setAttribute('aria-expanded',String(open));
+      if (open) { if (!log.children.length) reply('hello'); log.scrollTop=log.scrollHeight; }
+      else launcher.focus();
+    }
+    launcher.addEventListener('click',function(){setOpen(panel.hidden);});
+    $('help-close').addEventListener('click',function(){setOpen(false);});
+    panel.addEventListener('keydown',function(e){if(e.key==='Escape')setOpen(false);});
+    $('help-form').addEventListener('submit',function(e){e.preventDefault();var value=input.value.trim();input.value='';submit(value);});
+    quick.addEventListener('click',function(e){if(e.target.tagName==='BUTTON'){submit(e.target.textContent);input.focus();}});
+  }
+
+  function refresh(force) {
+    var s = JSON.stringify(readData());
+    if (!force && s === sig) return;
+    sig = s;
+    renderOwner();
+  }
+
+  /* ---------- events ---------- */
+  document.addEventListener('click', function (e) {
+    var t = e.target.closest ? e.target.closest('[data-add],[data-inc],[data-dec],[data-move]') : null;
+    if (!t) return;
+    if (t.hasAttribute('data-add')) { addToCart(t.getAttribute('data-add'), 1); return; }
+    if (t.hasAttribute('data-inc')) { addToCart(t.getAttribute('data-inc'), 1); return; }
+    if (t.hasAttribute('data-dec')) { addToCart(t.getAttribute('data-dec'), -1); return; }
+    if (t.hasAttribute('data-move')) { moveOrder(t.getAttribute('data-order'), t.getAttribute('data-move')); return; }
+  });
+
+  $('reset-demo').addEventListener('click', resetDemo);
+
+  window.addEventListener('storage', function (e) { if (e.key === KEY || e.key === LAST) refresh(true); });
+  window.addEventListener('focus', function () { refresh(true); });
+
+  
+  refresh(true);
+  setInterval(function () { refresh(false); }, 1500);
+})();
+</script>
+</body>
+</html>
