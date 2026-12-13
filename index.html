@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#A8C9C8">
 <meta name="description" content="A table ordering demo for a cafe: customer menu and cart, kitchen screen and owner dashboard.">
-<title>Blue Spoon Cafe — Table Ordering Demo</title>
+<title>Blue Spoon Cafe | Customer</title>
 <style>
   *,*::before,*::after{box-sizing:border-box}
   :root{
@@ -38,10 +38,6 @@
   .brand-mark{width:38px;height:38px;border-radius:12px;background:var(--blue);color:var(--blue-ink);display:grid;place-items:center;font-size:13px;font-weight:700;letter-spacing:.04em;flex:none}
   .brand h1{font-size:16px}
   .brand p{font-size:12px;color:var(--muted)}
-  .tabs{display:flex;gap:6px;background:var(--bg);padding:4px;border-radius:999px}
-  .tab{border:0;background:transparent;padding:8px 14px;border-radius:999px;font-size:13px;font-weight:500;color:var(--muted)}
-  .tab.is-active{background:var(--blue);color:var(--blue-ink);font-weight:600}
-  .tab:focus-visible{outline:2px solid var(--blue-ink);outline-offset:2px}
 
   main{padding:20px 0 40px}
   .view{display:none}
@@ -164,6 +160,29 @@
   footer .wrap{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap}
   footer p{font-size:12px;color:var(--muted)}
   .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+  .page-role{color:var(--blue-ink);background:var(--blue-soft);border-radius:999px;padding:5px 10px;font-size:12px;font-weight:600;white-space:nowrap}
+  footer a{color:var(--blue-ink);font-weight:600;text-underline-offset:3px}
+  .chat-launch{border:1px solid #8aabaa;border-radius:999px;background:var(--blue);color:#244443;padding:9px 14px;font-weight:700;white-space:nowrap;min-height:42px}
+  .chat-panel[hidden]{display:none}
+  .chat-panel{position:fixed;z-index:120;right:16px;bottom:16px;width:min(390px,calc(100vw - 32px));max-height:calc(100dvh - 32px);display:flex;flex-direction:column;border:1px solid #c9dedd;border-radius:20px;background:#fff;box-shadow:0 18px 60px #22434133;overflow:hidden}
+  .chat-head{background:var(--blue-soft);padding:13px 15px;display:flex;align-items:center;justify-content:space-between;gap:8px}
+  .chat-head h2{font-size:16px}.chat-head p{font-size:12px;color:#46605f}
+  .chat-close{border:0;background:var(--white);border-radius:9px;padding:7px 10px;font-size:13px}
+  .chat-notice{font-size:12px;padding:8px 14px;background:#f1f7f7;color:#405a5a;border-bottom:1px solid var(--line)}
+  .chat-log{height:240px;min-height:74px;overflow:auto;padding:12px 14px;display:flex;flex-direction:column;gap:8px;overscroll-behavior:contain}
+  .chat-msg{align-self:flex-start;max-width:90%;background:#eff6f6;color:var(--ink);border-radius:12px 12px 12px 3px;font-size:14px;padding:8px 10px;white-space:pre-line;overflow-wrap:anywhere}
+  .chat-user{align-self:flex-end;background:var(--blue-soft);border-radius:12px 12px 3px 12px}
+  .chat-quick{display:flex;flex-wrap:wrap;gap:5px;padding:0 12px 8px}.chat-quick[hidden]{display:none}
+  .chat-quick button{border:1px solid #c9dedd;border-radius:99px;background:#fff;color:var(--blue-ink);padding:5px 8px;font-size:12px}
+  .chat-form{display:flex;gap:8px;background:#fff;padding:10px;border-top:1px solid var(--line)}
+  .chat-form input{font:inherit;font-size:16px;min-width:0;flex:1;padding:9px;border:1px solid #b5cdcc;border-radius:9px;color:var(--ink)}
+  .chat-form button{border:0;background:var(--blue);font-weight:700;border-radius:9px;padding:8px 12px}
+  .requests-panel{margin-top:16px}.requests-panel h3{margin-bottom:3px}.requests-panel>p{margin-bottom:10px}
+  .requests-list{list-style:none;margin:0;padding:0;display:grid;gap:8px}
+  .request-item{background:var(--bg);border:1px solid var(--line);border-radius:12px;padding:10px 12px;overflow-wrap:anywhere}
+  .request-head{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:4px}
+  .request-dept{background:var(--blue-soft);border-radius:100px;padding:3px 8px;font-size:12px;color:var(--blue-ink);font-weight:600}
+  .request-message{margin-top:6px;white-space:pre-line}
 </style>
 </head>
 <body>
@@ -176,11 +195,7 @@
         <p>Table ordering demo</p>
       </div>
     </div>
-    <nav class="tabs" aria-label="Screens">
-      <button type="button" class="tab is-active" data-view="order">Order</button>
-      <button type="button" class="tab" data-view="kitchen">Kitchen</button>
-      <button type="button" class="tab" data-view="owner">Owner</button>
-    </nav>
+    <button class="chat-launch" type="button" id="help-open" aria-expanded="false" aria-controls="help-chat">Cafe Help</button>
   </div>
 </header>
 
@@ -221,48 +236,25 @@
       </button>
     </section>
 
-    <section id="view-kitchen" class="view" aria-label="Kitchen screen">
-      <div class="section-head">
-        <div>
-          <h2>Kitchen</h2>
-          <p class="muted">Live orders with dish and quantity. No prices, no customer details.</p>
-        </div>
-      </div>
-      <div id="kitchen-open"></div>
-      <h3 class="subhead">Ready to serve</h3>
-      <div id="kitchen-ready"></div>
-    </section>
-
-    <section id="view-owner" class="view" aria-label="Owner dashboard">
-      <div class="section-head">
-        <div>
-          <h2>Owner</h2>
-          <p class="muted">Orders, collection, best seller and large orders for this browser.</p>
-        </div>
-        <button type="button" class="link" id="reset-demo">Reset demo data</button>
-      </div>
-      <div class="stats" id="owner-stats"></div>
-      <div class="panels">
-        <div class="panel">
-          <h3>Top selling dishes</h3>
-          <ul class="rank" id="owner-rank"></ul>
-        </div>
-        <div class="panel">
-          <h3>Orders above ₹5,000</h3>
-          <ul class="big-orders" id="owner-big"></ul>
-        </div>
-      </div>
-    </section>
-
   </div>
 </main>
 
 <footer>
   <div class="wrap">
-    <p>Demo build. Orders are saved in this browser only. Cash payment.</p>
-    <p>Customer · Kitchen · Owner</p>
+    <p>Demo only. Orders and requests are saved in this browser. Cash only.</p>
+    <p><a href="kitchen.html">Kitchen</a> · <a href="owner.html">Owner</a></p>
   </div>
 </footer>
+
+<aside id="help-chat" class="chat-panel" role="region" aria-labelledby="help-heading" hidden>
+  <div class="chat-head"><div><h2 id="help-heading">Cafe Help</h2><p>Menu, orders &amp; table service</p></div><button class="chat-close" type="button" id="help-close">Close</button></div>
+  <p class="chat-notice">Demo only. Use a sample name and number. No one will be contacted.</p>
+  <div class="chat-log" id="chat-log" role="log" aria-live="polite" aria-label="Conversation"></div>
+  <div id="chat-quick" class="chat-quick" aria-label="Suggested messages">
+    <button type="button">Menu</button><button type="button">Order status</button><button type="button">Water</button><button type="button">Cutlery</button><button type="button">Clean table</button><button type="button">Bill</button><button type="button">Complaint</button><button type="button">Cancel order</button><button type="button">Manager</button>
+  </div>
+  <form id="help-form" class="chat-form" autocomplete="off"><label for="help-input" class="sr">Your message</label><input id="help-input" type="text" maxlength="400" autocomplete="off" placeholder="Type a message…"><button type="submit">Send</button></form>
+</aside>
 
 <script>
 (function () {
@@ -481,6 +473,12 @@
   /* ---------- owner ---------- */
   function renderOwner() {
     var data = readData();
+    var requests = Array.isArray(data.requests) ? data.requests : [];
+    $('owner-requests').innerHTML = requests.length ? requests.map(function (r) {
+      return '<li class="request-item"><div class="request-head"><strong>#' + esc(r.id) + ' · ' + esc(r.name) + '</strong>' +
+        '<span class="request-dept">' + esc(r.dept) + '</span></div><div class="muted">Table ' + esc(r.table) + ' · ' + esc(r.phone) +
+        '</div><p class="request-message">' + esc(r.message) + '</p></li>';
+    }).join('') : '<li class="muted">No requests yet.</li>';
     var orders = data.orders;
     var collection = orders.reduce(function (s, o) { return s + o.total; }, 0);
 
@@ -568,25 +566,112 @@
   function resetDemo() {
     if (!resetArmed) {
       resetArmed = true;
-      $('reset-demo').textContent = 'Tap again to clear orders';
+      $('reset-demo').textContent = 'Tap again to reset';
       setTimeout(function () { resetArmed = false; $('reset-demo').textContent = 'Reset demo data'; }, 4000);
       return;
     }
     resetArmed = false;
     $('reset-demo').textContent = 'Reset demo data';
-    var data = { orders: seed(), nextToken: 106 };
+    var data = readData();
+    data.orders = seed();
+    data.nextToken = 106;
     writeData(data);
     setLast('');
     refresh(true);
   }
 
-  /* ---------- view switching ---------- */
-  function showView(name) {
-    var views = document.querySelectorAll('.view');
-    for (var i = 0; i < views.length; i++) views[i].classList.toggle('is-active', views[i].id === 'view-' + name);
-    var tabs = document.querySelectorAll('.tab');
-    for (var j = 0; j < tabs.length; j++) tabs[j].classList.toggle('is-active', tabs[j].getAttribute('data-view') === name);
-    if (name !== 'order') $('cart').classList.remove('is-open');
+    function initChat() {
+    var panel = $('help-chat'), launcher = $('help-open'), input = $('help-input'), quick = $('chat-quick'), log = $('chat-log');
+    var pending = null, lang = 'en';
+    var copy = {
+      en:{hello:'Need help with your order, the menu, or your table? Ask me in English, Hindi or Hinglish.', name:'I can log that for the {dept} team. What sample name should I put on the request?', phone:'Thanks, {name}. What sample contact number should I use?', table:'What is your table number (1–8)?', badName:'Please enter a sample name with at least two letters.', badPhone:'Please enter a sample phone number with 10 digits.', badTable:'I couldn’t match that table. Enter a number from 1 to 8.', done:'Request #{id} is in the Owner dashboard for {dept}, Table {table}. In a real restaurant, the manager would call the contact you gave. This demo does not make calls.', cancel:'I cancelled the request. Nothing was saved.', missing:'I don’t see an order from this browser yet. Once you place one, I can show its token and status.', status:'Order #{token}, Table {table}: {status}.', menu:'Here’s the menu:\n{items}', price:'{dish} is {price}.', fail:'This browser couldn’t save the request. Allow local storage and try the table number again.'},
+      hi:{hello:'नमस्ते! मेनू, ऑर्डर या टेबल से जुड़ी मदद के लिए पूछिए।', name:'मैं इसे {dept} टीम के लिए दर्ज कर सकता हूँ। डेमो के लिए अपना नाम बताइए।', phone:'धन्यवाद, {name}। डेमो के लिए संपर्क नंबर बताइए।', table:'आपका टेबल नंबर क्या है (1–8)?', badName:'कम से कम दो अक्षरों वाला एक डेमो नाम लिखिए।', badPhone:'कृपया 10 अंकों का डेमो फ़ोन नंबर लिखिए।', badTable:'कृपया 1 से 8 के बीच का टेबल नंबर लिखिए।', done:'अनुरोध #{id}, टेबल {table}, {dept} के लिए Owner स्क्रीन में दर्ज है। असली रेस्तराँ में मैनेजर दिए हुए नंबर पर कॉल करते। इस डेमो में कोई कॉल नहीं होगी।', cancel:'अनुरोध रद्द किया गया। कुछ भी सेव नहीं हुआ।', missing:'इस ब्राउज़र में अभी आपका कोई ऑर्डर नहीं है। ऑर्डर देने के बाद मैं उसका टोकन और स्थिति बता सकता हूँ।', status:'ऑर्डर #{token}, टेबल {table}: {status}।', menu:'मेनू से सभी विकल्प:\n{items}', price:'{dish} की कीमत {price} है।', fail:'ब्राउज़र अनुरोध सेव नहीं कर पाया। लोकल स्टोरेज चालू करके टेबल नंबर फिर लिखिए।'},
+      mix:{hello:'Namaste! Menu, order ya table ke baare mein help chahiye?', name:'Main ye {dept} team ke liye note kar deta hoon. Demo ke liye aapka naam kya likhun?', phone:'Shukriya, {name}. Demo ke liye kaunsa contact number likhun?', table:'Aapka table number kya hai (1–8)?', badName:'Demo ke liye kam se kam do letters wala naam likhiye.', badPhone:'Demo ke liye 10 digit ka phone number likhiye.', badTable:'1 se 8 ke beech ka table number likhiye.', done:'Request #{id} Table {table} ke liye Owner screen par {dept} ko assign ho gayi. Real restaurant mein manager diye gaye number par call karega. Demo mein call nahi jayegi.', cancel:'Request cancel kar di. Kuch save nahi hua.', missing:'Is browser mein abhi aapka order nahi mila. Order place karne ke baad main token aur status bata sakta hoon.', status:'Order #{token}, Table {table}: {status}.', menu:'Ye raha menu:\n{items}', price:'{dish} ka price {price} hai.', fail:'Browser request save nahi kar paya. Local storage allow karke table number phir likhiye.'}
+    };
+    var names = {en:{Kitchen:'Kitchen',Service:'Service',Manager:'Manager'},hi:{Kitchen:'किचन',Service:'सर्विस',Manager:'मैनेजर'},mix:{Kitchen:'Kitchen',Service:'Service',Manager:'Manager'}};
+    var states = {en:{placed:'placed',preparing:'preparing',ready:'ready to serve'},hi:{placed:'दर्ज हो गया',preparing:'बन रहा है',ready:'तैयार है'},mix:{placed:'place ho gaya',preparing:'ban raha hai',ready:'ready hai'}};
+    var cancelCopy = {en:['Order #{token} was cancelled.', 'The kitchen has already started or finished order #{token}. Ask the manager for help.', 'No order from this browser to cancel.'],hi:['ऑर्डर #{token} रद्द हो गया।','किचन ने ऑर्डर #{token} पर काम शुरू कर दिया है। मदद के लिए मैनेजर से बात करें।','इस ब्राउज़र में रद्द करने के लिए कोई ऑर्डर नहीं है।'],mix:['Order #{token} cancel ho gaya.','Kitchen order #{token} par kaam shuru kar chuki hai. Help ke liye manager se baat karein.','Is browser mein cancel karne ke liye koi order nahi mila.']};
+    function chooseLanguage(t) {
+      if (/[\u0900-\u097f]/.test(t)) return 'hi';
+      if (/\b(hi hindi|namast[eay]|mera|meri|mere|hamara|humara|mujhe|humko|hamko|apna|aap|bata[oiy]*|kya|kyu[n]?|kab|kaha[n]?|kaise|kitn[aeiy]|hai[n]?|ho|hu[n]?|hua|hoga|gaya|gayi|nahi[n]?|nai|nh[iy]|paan?[iy]|pani|paani|chahiye|chahiy[e]?|chye|chahe|khana|khaana|thand[ai]|garam|ganda|saaf|shikayat|lekar|bhej|bhejo|lao|laana|wala|wali|mein|karna|karna hai|kardo|zara|jaldi|der)\b/i.test(t)) return 'mix';
+      return 'en';
+    }
+    function say(text, user) {
+      var el = document.createElement('div'); el.className = 'chat-msg' + (user ? ' chat-user' : '');
+      el.textContent = text; log.appendChild(el); log.scrollTop = log.scrollHeight;
+    }
+    function reply(k, values) { say(copy[lang][k].replace(/\{(\w+)\}/g,function(_,key){return values[key];})); }
+    function resetPrompt() { pending = null; input.inputMode = 'text'; input.placeholder = 'Type a message…'; quick.hidden = false; }
+    function digits(text) { return text.replace(/[०-९]/g,function(c){return String(c.charCodeAt(0)-2406);}); }
+    function submit(text) {
+      if (!text) return;
+      say(text,true); quick.hidden = true;
+      var t = text.toLowerCase();
+      if (pending) {
+        if (/^(cancel|stop|रद्द|रद्द करो|rehne do|cancel karo|chhodo)$/i.test(t)) { reply('cancel'); resetPrompt(); return; }
+        if (!pending.name) {
+          if (text.length > 60 || (text.match(/\p{L}/gu)||[]).length < 2 || !/^[\p{L}\p{M} .’'\-]+$/u.test(text)) { reply('badName'); return; }
+          pending.name = text; input.inputMode = 'tel'; input.placeholder = 'Sample contact number'; reply('phone',pending); return;
+        }
+        if (!pending.phone) {
+          var phone = digits(text).replace(/[()\s.-]/g,'').replace(/^(?:\+91|0091)/,'');
+          if (!/^\d{10}$/.test(phone)) { reply('badPhone'); return; }
+          pending.phone = phone; input.inputMode = 'numeric'; input.placeholder = 'Table number (1–8)'; reply('table'); return;
+        }
+        var match = digits(t).match(/^(?:table\s*(?:no\.?|number)?\s*|टेबल\s*(?:नंबर)?\s*)?#?([1-8])(?:\s*(?:hai|है))?[.!]?$/iu);
+        if (!match) { reply('badTable'); return; }
+        var data = readData();
+        var list = Array.isArray(data.requests) ? data.requests.slice() : [];
+        var id = (list.length ? list[0].id : 100) + 1;
+        list.unshift({id:id,name:pending.name,phone:pending.phone,table:match[1],dept:pending.dept,message:pending.message,at:Date.now()});
+        try { localStorage.setItem(KEY, JSON.stringify(Object.assign({},data,{requests:list}))); }
+        catch (e) { reply('fail'); return; }
+        reply('done',{id:id,dept:names[lang][pending.dept],table:match[1]}); resetPrompt(); return;
+      }
+      lang = chooseLanguage(t);
+      if (/^(?:cancel|cancel order|order cancel|cancell?ation)[.!? ]*$/i.test(t) || /(?:cancel|kainsal|radd).*(?:order)|(?:order).*(?:cancel|kainsal|radd)|(?:ऑर्डर|आर्डर).*रद्द|रद्द.*(?:ऑर्डर|आर्डर)/iu.test(t)) {
+        var records = readData(), lastId = getLast(), current = records.orders.find(function(o){return o.id===lastId;});
+        if (!current) say(cancelCopy[lang][2]);
+        else if (current.status !== 'placed') say(cancelCopy[lang][1].replace('{token}',current.token));
+        else {
+          records.orders = records.orders.filter(function(o){return o.id!==lastId;});
+          writeData(records); setLast(''); refresh(true);
+          say(cancelCopy[lang][0].replace('{token}',current.token));
+        }
+        quick.hidden = false; return;
+      }
+      var serious = /\b(complain\w*|comp[l]?ain\w*|manager|maneger|refund|bill|payment|charged|rude|unsafe|allerg\w*|shik[ae]?[iy]?at|shikayat|complent)\b|शिकायत|मैनेजर|भुगतान|एलर्जी|बिल|पैसे/u.test(t);
+      var service = /\b(water|pa+n[iy]|cutlery|napkins?|tissue|spoon|fork|clean(?:ing)?|wipe|saaf|waiter|table service)\b|पानी|चम्मच|साफ|नैपकिन|वेटर/u.test(t);
+      var foodIssue = /\b(wrong|missing|cold|burnt|undercooked|stale|spill\w*|not received|didn.t (?:get|receive)|never (?:came|arrived)|thand[ai]|basi|galat|jala|thanda|nahi mila|nahi aaya)\b|ठंड[ाी]|कच्चा|गलत|नहीं मिला|नहीं आया|बासी/u.test(t);
+      var orderWords = /\b(order|token|status|delivery|food|khana|khaana)\b|ऑर्डर|आर्डर|खाना|टोकन|स्थिति/u.test(t);
+      var statusQuery = /\b(status|where|when|ready|kab|kidhar|der|late|delay|track|how long|any update)\b|कब|कहाँ|कहां|तैयार|स्थिति|देरी/u.test(t);
+      var menuQuery = /\b(menu|price|cost|rate|specials?|options?|veg|vegetarian|recommend\w*|kitn\w*)\b|मेन[ूु]|कीमत|दाम|शाकाहारी/u.test(t);
+      var d = MENU.find(function(d){return t.includes(d.name.toLowerCase());});
+      if (!serious && !service && !foodIssue && (statusQuery || /^(?:mera order|मेरा ऑर्डर|ऑर्डर की स्थिति)[.!? ]*$/iu.test(t) || orderWords && /^\s*(?:order|status|token|ऑर्डर|टोकन)\s*\??\s*$/u.test(t)) && (orderWords || !menuQuery && !d)) {
+        var last = getLast(), order = readData().orders.find(function(o){return o.id===last;});
+        if (order) reply('status',{token:order.token,table:order.table,status:states[lang][order.status]}); else reply('missing');
+        quick.hidden = false; return;
+      }
+      if (!serious && !service && !foodIssue && (menuQuery || d)) {
+        var sample = /\b(veg|vegetarian)\b|शाकाहारी/u.test(t) ? [MENU[3],MENU[5],MENU[8]] : MENU;
+        if (d) reply('price',{dish:d.name,price:money(d.price)});
+        else reply('menu',{items:sample.map(function(d){return d.name+' '+money(d.price);}).join('\n')});
+        quick.hidden=false; return;
+      }
+      if (/^(hi|hello|hey|namaste|namaskar|नमस्ते|नमस्कार)[.! ]*$/i.test(t)) { reply('hello'); quick.hidden=false; return; }
+      pending = {message:text,dept: serious ? 'Manager' : service ? 'Service' : foodIssue || orderWords ? 'Kitchen' : 'Manager'};
+      input.placeholder = 'Sample name'; reply('name',{dept:names[lang][pending.dept]});
+    }
+    function setOpen(open) {
+      panel.hidden = !open; launcher.setAttribute('aria-expanded',String(open));
+      if (open) { if (!log.children.length) reply('hello'); log.scrollTop=log.scrollHeight; }
+      else launcher.focus();
+    }
+    launcher.addEventListener('click',function(){setOpen(panel.hidden);});
+    $('help-close').addEventListener('click',function(){setOpen(false);});
+    panel.addEventListener('keydown',function(e){if(e.key==='Escape')setOpen(false);});
+    $('help-form').addEventListener('submit',function(e){e.preventDefault();var value=input.value.trim();input.value='';submit(value);});
+    quick.addEventListener('click',function(e){if(e.target.tagName==='BUTTON'){submit(e.target.textContent);input.focus();}});
   }
 
   function refresh(force) {
@@ -594,15 +679,12 @@
     if (!force && s === sig) return;
     sig = s;
     renderStatus();
-    renderKitchen();
-    renderOwner();
   }
 
   /* ---------- events ---------- */
   document.addEventListener('click', function (e) {
-    var t = e.target.closest ? e.target.closest('[data-add],[data-inc],[data-dec],[data-move],[data-view]') : null;
+    var t = e.target.closest ? e.target.closest('[data-add],[data-inc],[data-dec],[data-move]') : null;
     if (!t) return;
-    if (t.hasAttribute('data-view')) { showView(t.getAttribute('data-view')); return; }
     if (t.hasAttribute('data-add')) { addToCart(t.getAttribute('data-add'), 1); return; }
     if (t.hasAttribute('data-inc')) { addToCart(t.getAttribute('data-inc'), 1); return; }
     if (t.hasAttribute('data-dec')) { addToCart(t.getAttribute('data-dec'), -1); return; }
@@ -612,13 +694,13 @@
   $('place-order').addEventListener('click', placeOrder);
   $('cart-bar').addEventListener('click', function () { $('cart').classList.add('is-open'); });
   $('cart-close').addEventListener('click', function () { $('cart').classList.remove('is-open'); });
-  $('reset-demo').addEventListener('click', resetDemo);
 
   window.addEventListener('storage', function (e) { if (e.key === KEY || e.key === LAST) refresh(true); });
   window.addEventListener('focus', function () { refresh(true); });
 
   renderMenu();
   renderCart();
+  initChat();
   refresh(true);
   setInterval(function () { refresh(false); }, 1500);
 })();
